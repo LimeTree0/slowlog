@@ -41,8 +41,21 @@ public class Post {
         return new Post(title, content);
     }
 
+    public void updateTitle(String title) {
+        validateTitle(title);
+
+        this.title = title;
+    }
+
+    public void updateContent(String content) {
+        validateContent(content);
+
+        this.content = content;
+    }
+
+
     private static void validateContent(String content) {
-        if (content == null || content.isBlank()) {
+        if (content == null) {
             throw new BusinessException(
                     ErrorCode.INVALID_POST_CONTENT, "내용은 비어있을 수 없습니다.");
         }

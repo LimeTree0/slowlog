@@ -8,14 +8,15 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("200 OK", function () {
-        client.assert(response.status === 200, "status = " + response.status);
+    client.test("201 Created", function () {
+        client.assert(response.status === 201, "status = " + response.status);
     });
-    client.test("id 반환", function () {
-        client.assert(response.body !== null, "body 없음");
+    client.test("Location 헤더", function () {
+        client.assert(response.headers.valueOf("Location") !== null, "Location 없음");
     });
-    // 다음 요청에서 {{postId}} 로 쓸 수 있게 저장
-    client.global.set("postId", response.body);
+    // 바디가 아니라 Location의 마지막 경로 조각이 id다
+    client.global.set("postId",
+        response.headers.valueOf("Location").split("/").pop());
 %}
 
 ### 게시글 생성 - 연속 호출용 (N+1 재현 데이터 쌓기)
@@ -27,16 +28,16 @@ Content-Type: application/json
   "content": "{{$random.alphabetic(50)}}"
 }
 
-### 게시글 생성 - 빈 값
+### 게시글 생성 - 빈 title (400 INVALID_POST_TITLE)
 POST {{host}}/api/posts
 Content-Type: application/json
 
 {
   "title": "",
-  "content": ""
+  "content": "본문"
 }
 
-### 게시글 생성 - 필드 누락
+### 게시글 생성 - content 누락 (400 INVALID_POST_CONTENT)
 POST {{host}}/api/posts
 Content-Type: application/json
 
@@ -44,7 +45,7 @@ Content-Type: application/json
   "title": "content 없음"
 }
 
-### 게시글 생성 - 잘못된 JSON (400 기대)
+### 게시글 생성 - 잘못된 JSON (400 BAD_REQUEST)
 POST {{host}}/api/posts
 Content-Type: application/json
 
@@ -71,8 +72,114 @@ GET {{host}}/api/posts/{{postId}}
 ### 게시글 단건 조회 - id 직접 지정
 GET {{host}}/api/posts/1
 
-### 게시글 단건 조회 - 없는 id (EntityNotFoundException -> 현재 500)
+### 게시글 단건 조회 - 없는 id (404 POST_NOT_FOUND)
 GET {{host}}/api/posts/999999
 
-### 게시글 단건 조회 - 숫자가 아닌 id (400 기대)
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = POST_NOT_FOUND", function () {
+        client.assert(response.body.code === "POST_NOT_FOUND",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 단건 조회 - 숫자가 아닌 id (400 BAD_REQUEST)
 GET {{host}}/api/posts/abc
+
+### 게시글 수정 - 제목만 (content는 null이라 유지된다)
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "제목만 바꿨다"
+}
+
+> {%
+    client.test("204 No Content", function () {
+        client.assert(response.status === 204, "status = " + response.status);
+    });
+%}
+
+### 게시글 수정 - 제목만 바뀌었는지 확인
+GET {{host}}/api/posts/{{postId}}
+
+> {%
+    client.test("title 반영", function () {
+        client.assert(response.body.title === "제목만 바꿨다",
+            "title = " + response.body.title);
+    });
+    client.test("content 유지", function () {
+        client.assert(response.body.content === "본문 내용입니다.",
+            "content = " + response.body.content);
+    });
+%}
+
+### 게시글 수정 - 내용만
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "content": "내용만 바꿨다"
+}
+
+### 게시글 수정 - 제목과 내용 둘 다
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "둘 다 바꿨다",
+  "content": "내용도 바꿨다"
+}
+
+### 게시글 수정 - 빈 객체 (둘 다 null -> 아무것도 안 바뀐다)
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{}
+
+### 게시글 수정 - 빈 문자열 title
+# 생성 때는 400인데 수정에는 검증이 없어서 204로 통과하고 제목이 빈 값이 된다
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "",
+  "content": "제목이 빈 값이 된다"
+}
+
+### 게시글 수정 - 255자 초과 title
+# 수정 경로에 길이 검증이 없어서 DB 컬럼 제약에 걸린다 (500)
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "title": "{{$random.alphabetic(300)}}"
+}
+
+### 게시글 수정 - 없는 id (404 POST_NOT_FOUND)
+PATCH {{host}}/api/posts/999999
+Content-Type: application/json
+
+{
+  "title": "없는 글"
+}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = POST_NOT_FOUND", function () {
+        client.assert(response.body.code === "POST_NOT_FOUND",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 수정 - 숫자가 아닌 id (400 BAD_REQUEST)
+PATCH {{host}}/api/posts/abc
+Content-Type: application/json
+
+{
+  "title": "잘못된 id"
+}

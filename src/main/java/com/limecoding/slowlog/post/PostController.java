@@ -1,6 +1,7 @@
 package com.limecoding.slowlog.post;
 
 import com.limecoding.slowlog.post.dto.CreatePostRequestDto;
+import com.limecoding.slowlog.post.dto.EditPostRequestDto;
 import com.limecoding.slowlog.post.dto.PostDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,5 +42,15 @@ public class PostController {
         PostDto post = postService.getPostById(id);
 
         return ResponseEntity.ok(post);
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<Void> editPost(
+            @PathVariable("id") Long id,
+            @RequestBody EditPostRequestDto requestDto
+    ) {
+        postService.editPost(id, requestDto);
+
+        return ResponseEntity.noContent().build();
     }
 }
