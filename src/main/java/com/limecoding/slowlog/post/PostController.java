@@ -4,6 +4,7 @@ import com.limecoding.slowlog.post.dto.CreatePostRequestDto;
 import com.limecoding.slowlog.post.dto.PostDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -25,7 +26,13 @@ public class PostController {
 
         Long id = postService.createPost(request);
 
-        return ResponseEntity.created(new URI("/api/posts/" + id)).build();
+        // location 주소
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(id)
+                .toUri();
+
+        return ResponseEntity.created(location).build();
     }
 
     @GetMapping("/{id}")

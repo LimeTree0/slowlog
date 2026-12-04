@@ -35,19 +35,19 @@ public class Post {
             String content
     ) {
 
-        isTitleValid(title);
-        isContentValid(content);
+        validateTitle(title);
+        validateContent(content);
 
         return new Post(title, content);
     }
 
-    private static void isContentValid(String content) {
+    private static void validateContent(String content) {
         if (content == null || content.isBlank()) {
             throw new InvalidPostContentException("내용은 비어있을 수 없습니다.");
         }
     }
 
-    private static void isTitleValid(String title) {
+    private static void validateTitle(String title) {
         if (title == null || title.isBlank()) {
             throw new InvalidPostTitleException("제목은 비어있을 수 없습니다.");
         }
