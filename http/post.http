@@ -244,5 +244,5 @@ Content-Type: application/json
   "title": "잘못된 id"
 }
 
-### 미구현 메서드 (405 METHOD_NOT_ALLOWED)
+### 게시글 삭제
 DELETE {{host}}/api/posts/1
