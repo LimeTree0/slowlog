@@ -5,6 +5,9 @@ import com.limecoding.slowlog.post.dto.PostDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
 @RestController
 @RequestMapping("/api/posts")
 public class PostController {
@@ -18,11 +21,11 @@ public class PostController {
     @PostMapping
     public ResponseEntity<Long> createPost(
             @RequestBody CreatePostRequestDto request
-    ) {
+    ) throws URISyntaxException {
 
         Long id = postService.createPost(request);
 
-        return ResponseEntity.ok(id);
+        return ResponseEntity.created(new URI("/api/posts/" + id)).build();
     }
 
     @GetMapping("/{id}")

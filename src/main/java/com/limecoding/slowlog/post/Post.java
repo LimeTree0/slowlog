@@ -1,16 +1,21 @@
 package com.limecoding.slowlog.post;
 
+import com.limecoding.slowlog.exception.InvalidPostContentException;
+import com.limecoding.slowlog.exception.InvalidPostTitleException;
 import jakarta.persistence.*;
 import lombok.Getter;
 
 @Getter
 @Entity
 public class Post {
+
+    private static final int MAX_TITLE_LENGTH = 255;
+
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_TITLE_LENGTH)
     private String title;
 
     @Column(nullable = false, columnDefinition = "TEXT")
@@ -29,6 +34,27 @@ public class Post {
             String title,
             String content
     ) {
+
+        isTitleValid(title);
+        isContentValid(content);
+
         return new Post(title, content);
+    }
+
+    private static void isContentValid(String content) {
+        if (content == null || content.isBlank()) {
+            throw new InvalidPostContentException("내용은 비어있을 수 없습니다.");
+        }
+    }
+
+    private static void isTitleValid(String title) {
+        if (title == null || title.isBlank()) {
+            throw new InvalidPostTitleException("제목은 비어있을 수 없습니다.");
+        }
+
+        if (title.length() > MAX_TITLE_LENGTH) {
+            throw new InvalidPostTitleException(
+                    "제목의 길이는 %d자를 넘을 수 없습니다.".formatted(MAX_TITLE_LENGTH));
+        }
     }
 }
