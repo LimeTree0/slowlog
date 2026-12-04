@@ -1,7 +1,7 @@
 package com.limecoding.slowlog.post;
 
-import com.limecoding.slowlog.exception.InvalidPostContentException;
-import com.limecoding.slowlog.exception.InvalidPostTitleException;
+import com.limecoding.slowlog.exception.BusinessException;
+import com.limecoding.slowlog.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.Getter;
 
@@ -43,17 +43,20 @@ public class Post {
 
     private static void validateContent(String content) {
         if (content == null || content.isBlank()) {
-            throw new InvalidPostContentException("내용은 비어있을 수 없습니다.");
+            throw new BusinessException(
+                    ErrorCode.INVALID_POST_CONTENT, "내용은 비어있을 수 없습니다.");
         }
     }
 
     private static void validateTitle(String title) {
         if (title == null || title.isBlank()) {
-            throw new InvalidPostTitleException("제목은 비어있을 수 없습니다.");
+            throw new BusinessException(
+                    ErrorCode.INVALID_POST_TITLE, "제목은 비어있을 수 없습니다.");
         }
 
         if (title.length() > MAX_TITLE_LENGTH) {
-            throw new InvalidPostTitleException(
+            throw new BusinessException(
+                    ErrorCode.INVALID_POST_TITLE,
                     "제목의 길이는 %d자를 넘을 수 없습니다.".formatted(MAX_TITLE_LENGTH));
         }
     }

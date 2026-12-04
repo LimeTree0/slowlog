@@ -7,7 +7,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 
 @RestController
 @RequestMapping("/api/posts")
@@ -20,9 +19,9 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity<Long> createPost(
+    public ResponseEntity<Void> createPost(
             @RequestBody CreatePostRequestDto request
-    ) throws URISyntaxException {
+    ) {
 
         Long id = postService.createPost(request);
 

@@ -3,11 +3,7 @@ package com.limecoding.slowlog.exception;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.*;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -22,50 +18,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final String TYPE_BASE_URI = "https://slowlog.dev/errors/";
 
-    @ExceptionHandler(PostNotFoundException.class)
-    public ResponseEntity<ProblemDetail> handlePostNotFound(PostNotFoundException ex) {
-        ProblemDetail pd = problemDetail(
-                HttpStatus.NOT_FOUND,
-                "게시글을 찾을 수 없음",
-                ex.getMessage(),
-                "POST_NOT_FOUND");
-
-        return ResponseEntity.of(pd).build();
-    }
-
-    @ExceptionHandler(InvalidPostTitleException.class)
-    public ResponseEntity<ProblemDetail> handleInvalidPostTitle(InvalidPostTitleException ex) {
-        ProblemDetail pd = problemDetail(
-                HttpStatus.BAD_REQUEST,
-                "잘못된 게시글 제목",
-                ex.getMessage(),
-                "INVALID_POST_TITLE");
-
-        return ResponseEntity.of(pd).build();
-    }
-
-    @ExceptionHandler(InvalidPostContentException.class)
-    public ResponseEntity<ProblemDetail> handleInvalidPostContent(InvalidPostContentException ex) {
-        ProblemDetail pd = problemDetail(
-                HttpStatus.BAD_REQUEST,
-                "잘못된 게시글 내용",
-                ex.getMessage(),
-                "INVALID_POST_CONTENT");
-
-        return ResponseEntity.of(pd).build();
-    }
-
     /**
-     * 위에서 잡지 못한 비즈니스 예외의 기본 처리. 새 예외를 추가했는데 전용 핸들러를 아직
-     * 안 만들었더라도 400 + ProblemDetail 형태는 유지된다.
+     * 모든 비즈니스 예외의 단일 처리 지점. 상태코드와 title은 예외가 들고 온 ErrorCode에서
+     * 가져오므로, 에러를 추가할 때 핸들러를 늘리지 않고 ErrorCode만 추가하면 된다.
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ProblemDetail> handleBusinessException(BusinessException ex) {
+        ErrorCode errorCode = ex.getErrorCode();
+
         ProblemDetail pd = problemDetail(
-                HttpStatus.BAD_REQUEST,
-                "요청을 처리할 수 없음",
+                errorCode.getStatus(),
+                errorCode.getTitle(),
                 ex.getMessage(),
-                "BUSINESS_RULE_VIOLATION");
+                errorCode.getCode());
 
         return ResponseEntity.of(pd).build();
     }

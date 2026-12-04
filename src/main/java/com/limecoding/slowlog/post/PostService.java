@@ -1,6 +1,7 @@
 package com.limecoding.slowlog.post;
 
-import com.limecoding.slowlog.exception.PostNotFoundException;
+import com.limecoding.slowlog.exception.BusinessException;
+import com.limecoding.slowlog.exception.ErrorCode;
 import com.limecoding.slowlog.post.dto.CreatePostRequestDto;
 import com.limecoding.slowlog.post.dto.PostDto;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,8 @@ public class PostService {
 
     public PostDto getPostById(Long id) {
         Post post = postRepository.findById(id)
-                .orElseThrow(() -> new PostNotFoundException("요청하신 게시글을 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.POST_NOT_FOUND, "요청하신 게시글을 찾을 수 없습니다."));
 
         return PostDto.from(post);
     }
