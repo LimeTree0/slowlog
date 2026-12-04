@@ -41,7 +41,12 @@ public class PostService {
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.POST_NOT_FOUND, "요청하신 게시글을 찾을 수 없습니다."));
 
-        post.updateTitle(requestDto.title());
-        post.updateContent(requestDto.content());
+        if (requestDto.title() != null) {
+            post.updateTitle(requestDto.title());
+        }
+
+        if (requestDto.content() != null) {
+            post.updateContent(requestDto.content());
+        }
     }
 }

@@ -55,7 +55,7 @@ public class Post {
 
 
     private static void validateContent(String content) {
-        if (content == null) {
+        if (content == null || content.isBlank()) {
             throw new BusinessException(
                     ErrorCode.INVALID_POST_CONTENT, "내용은 비어있을 수 없습니다.");
         }
