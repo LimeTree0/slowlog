@@ -1,0 +1,78 @@
+### 게시글 생성
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "첫 번째 글",
+  "content": "본문 내용입니다."
+}
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("id 반환", function () {
+        client.assert(response.body !== null, "body 없음");
+    });
+    // 다음 요청에서 {{postId}} 로 쓸 수 있게 저장
+    client.global.set("postId", response.body);
+%}
+
+### 게시글 생성 - 연속 호출용 (N+1 재현 데이터 쌓기)
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "{{$random.alphabetic(10)}}",
+  "content": "{{$random.alphabetic(50)}}"
+}
+
+### 게시글 생성 - 빈 값
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "",
+  "content": ""
+}
+
+### 게시글 생성 - 필드 누락
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "content 없음"
+}
+
+### 게시글 생성 - 잘못된 JSON (400 기대)
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "깨진 JSON",
+
+### 게시글 단건 조회 - 위에서 저장한 id 사용
+GET {{host}}/api/posts/{{postId}}
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("요청한 id와 동일", function () {
+        client.assert(response.body.id == client.global.get("postId"),
+            "id = " + response.body.id);
+    });
+    client.test("title, content 존재", function () {
+        client.assert(response.body.hasOwnProperty("title"), "title 없음");
+        client.assert(response.body.hasOwnProperty("content"), "content 없음");
+    });
+%}
+
+### 게시글 단건 조회 - id 직접 지정
+GET {{host}}/api/posts/1
+
+### 게시글 단건 조회 - 없는 id (EntityNotFoundException -> 현재 500)
+GET {{host}}/api/posts/999999
+
+### 게시글 단건 조회 - 숫자가 아닌 id (400 기대)
+GET {{host}}/api/posts/abc

@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: slowlog-postgres
+    environment:
+      POSTGRES_DB: slowlog
+      POSTGRES_USER: slowlog
+      POSTGRES_PASSWORD: slowlog
+      TZ: Asia/Seoul
+    ports:
+      # 127.0.0.1에만 바인딩: 같은 네트워크의 다른 기기에서 DB에 접근하지 못하게 막는다
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - slowlog-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slowlog -d slowlog"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  slowlog-pgdata:
