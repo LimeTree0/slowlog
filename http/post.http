@@ -14,7 +14,7 @@ Content-Type: application/json
     client.test("Location 헤더", function () {
         client.assert(response.headers.valueOf("Location") !== null, "Location 없음");
     });
-    // 바디가 아니라 Location의 마지막 경로 조각이 id다
+    // 바디가 없으므로 Location의 마지막 경로 조각이 id다
     client.global.set("postId",
         response.headers.valueOf("Location").split("/").pop());
 %}
@@ -37,12 +37,50 @@ Content-Type: application/json
   "content": "본문"
 }
 
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = INVALID_POST_TITLE", function () {
+        client.assert(response.body.code === "INVALID_POST_TITLE",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 생성 - 255자 초과 title (400 INVALID_POST_TITLE)
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "{{$random.alphabetic(300)}}",
+  "content": "본문"
+}
+
 ### 게시글 생성 - content 누락 (400 INVALID_POST_CONTENT)
 POST {{host}}/api/posts
 Content-Type: application/json
 
 {
   "title": "content 없음"
+}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = INVALID_POST_CONTENT", function () {
+        client.assert(response.body.code === "INVALID_POST_CONTENT",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 생성 - 공백만 있는 content (400 INVALID_POST_CONTENT)
+POST {{host}}/api/posts
+Content-Type: application/json
+
+{
+  "title": "공백만",
+  "content": "   "
 }
 
 ### 게시글 생성 - 잘못된 JSON (400 BAD_REQUEST)
@@ -88,7 +126,7 @@ GET {{host}}/api/posts/999999
 ### 게시글 단건 조회 - 숫자가 아닌 id (400 BAD_REQUEST)
 GET {{host}}/api/posts/abc
 
-### 게시글 수정 - 제목만 (content는 null이라 유지된다)
+### 게시글 수정 - 제목만 (content는 null이라 건드리지 않는다)
 PATCH {{host}}/api/posts/{{postId}}
 Content-Type: application/json
 
@@ -102,7 +140,7 @@ Content-Type: application/json
     });
 %}
 
-### 게시글 수정 - 제목만 바뀌었는지 확인
+### 게시글 수정 - 제목만 바뀌고 내용은 유지됐는지 확인
 GET {{host}}/api/posts/{{postId}}
 
 > {%
@@ -133,24 +171,46 @@ Content-Type: application/json
   "content": "내용도 바꿨다"
 }
 
-### 게시글 수정 - 빈 객체 (둘 다 null -> 아무것도 안 바뀐다)
+### 게시글 수정 - 빈 객체 (둘 다 null이라 아무것도 안 바뀐다, 204)
 PATCH {{host}}/api/posts/{{postId}}
 Content-Type: application/json
 
 {}
 
-### 게시글 수정 - 빈 문자열 title
-# 생성 때는 400인데 수정에는 검증이 없어서 204로 통과하고 제목이 빈 값이 된다
+> {%
+    client.test("204 No Content", function () {
+        client.assert(response.status === 204, "status = " + response.status);
+    });
+%}
+
+### 게시글 수정 - 빈 문자열 title (400 INVALID_POST_TITLE)
+# null은 "안 바꿈", 빈 문자열은 "잘못된 값"으로 갈린다
 PATCH {{host}}/api/posts/{{postId}}
 Content-Type: application/json
 
 {
-  "title": "",
-  "content": "제목이 빈 값이 된다"
+  "title": ""
 }
 
-### 게시글 수정 - 255자 초과 title
-# 수정 경로에 길이 검증이 없어서 DB 컬럼 제약에 걸린다 (500)
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = INVALID_POST_TITLE", function () {
+        client.assert(response.body.code === "INVALID_POST_TITLE",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 수정 - 공백만 있는 content (400 INVALID_POST_CONTENT)
+PATCH {{host}}/api/posts/{{postId}}
+Content-Type: application/json
+
+{
+  "content": "   "
+}
+
+### 게시글 수정 - 255자 초과 title (400 INVALID_POST_TITLE)
 PATCH {{host}}/api/posts/{{postId}}
 Content-Type: application/json
 
@@ -183,3 +243,6 @@ Content-Type: application/json
 {
   "title": "잘못된 id"
 }
+
+### 미구현 메서드 (405 METHOD_NOT_ALLOWED)
+DELETE {{host}}/api/posts/1
