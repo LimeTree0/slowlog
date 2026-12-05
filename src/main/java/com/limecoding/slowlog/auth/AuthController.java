@@ -2,8 +2,6 @@ package com.limecoding.slowlog.auth;
 
 import com.limecoding.slowlog.auth.dto.LoginRequestDto;
 import com.limecoding.slowlog.auth.dto.LoginResponseDto;
-import com.limecoding.slowlog.exception.BusinessException;
-import com.limecoding.slowlog.exception.ErrorCode;
 import com.limecoding.slowlog.user.UserService;
 import com.limecoding.slowlog.user.dto.UserDto;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,24 +35,7 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserDto> me(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-
-        if (session == null) {
-            throw new BusinessException(ErrorCode.USER_LOGIN_REQUIRED);
-        }
-
-        Object attribute = session.getAttribute(SessionConst.LOGIN_USER_ID);
-
-        if (attribute == null) {
-            session.invalidate();
-            throw new BusinessException(ErrorCode.USER_LOGIN_REQUIRED);
-        }
-
-        Long id = (Long) attribute;
-
-        UserDto userById = userService.findUserById(id);
-
-        return ResponseEntity.ok(userById);
+    public ResponseEntity<UserDto> me(@LoginUserId Long userId) {
+        return ResponseEntity.ok(userService.findUserById(userId));
     }
 }
