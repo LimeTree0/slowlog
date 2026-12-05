@@ -2,15 +2,14 @@ package com.limecoding.slowlog.auth;
 
 import com.limecoding.slowlog.auth.dto.LoginRequestDto;
 import com.limecoding.slowlog.auth.dto.LoginResponseDto;
+import com.limecoding.slowlog.exception.BusinessException;
+import com.limecoding.slowlog.exception.ErrorCode;
 import com.limecoding.slowlog.user.UserService;
 import com.limecoding.slowlog.user.dto.UserDto;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/api/auth")
 @RestController
@@ -35,5 +34,26 @@ public class AuthController {
         session.setAttribute(SessionConst.LOGIN_USER_ID, login.id());
 
         return ResponseEntity.ok(new LoginResponseDto(login.id(), login.nickname()));
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserDto> me(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+
+        if (session == null) {
+            throw new BusinessException(ErrorCode.USER_LOGIN_FAILED);
+        }
+
+        Object attribute = session.getAttribute(SessionConst.LOGIN_USER_ID);
+
+        if (attribute == null) {
+            throw new BusinessException(ErrorCode.USER_LOGIN_FAILED);
+        }
+
+        Long id = (Long) attribute;
+
+        UserDto userById = userService.findUserById(id);
+
+        return ResponseEntity.ok(userById);
     }
 }

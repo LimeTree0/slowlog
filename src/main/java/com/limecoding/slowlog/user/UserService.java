@@ -80,6 +80,17 @@ public class UserService {
         return UserDto.from(loginUser);
     }
 
+    public UserDto findUserById(Long id) {
+        User loginUser = userRepository.findById(id)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.USER_LOGIN_FAILED,
+                                "로그인에 실패하였습니다.")
+                );
+
+        return UserDto.from(loginUser);
+    }
+
     private boolean isViolationOf(DataIntegrityViolationException e, String constraintName) {
         return e.getCause() instanceof ConstraintViolationException cve   // org.hibernate.exception
                 && constraintName.equalsIgnoreCase(cve.getConstraintName());
