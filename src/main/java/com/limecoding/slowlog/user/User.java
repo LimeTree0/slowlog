@@ -19,6 +19,7 @@ public class User {
     @Column(nullable = false)
     private String email;
 
+    @Column(nullable = false)
     private String nickname;
 
     @Embedded

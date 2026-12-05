@@ -1,0 +1,224 @@
+### 테스트용 계정 준비 - 가입 (201 Created)
+# 로그인할 대상이 있어야 하니 먼저 만든다. 실행할 때마다 새 이메일을 쓴다.
+< {%
+    client.global.set("loginEmail", "login" + Date.now() + "@example.com");
+    client.global.set("loginPassword", "password1234");
+%}
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": "{{loginPassword}}",
+  "nickname": "로그인테스트"
+}
+
+> {%
+    client.test("201 Created", function () {
+        client.assert(response.status === 201, "status = " + response.status);
+    });
+    client.global.set("joinedUserId",
+        response.headers.valueOf("Location").split("/").pop());
+%}
+
+### 로그인 - 성공 (200 OK + id/nickname + JSESSIONID)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": "{{loginPassword}}"
+}
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+    client.test("가입할 때 받은 id와 동일", function () {
+        client.assert(response.body.id == client.global.get("joinedUserId"),
+            "id = " + response.body.id);
+    });
+    client.test("nickname 반환", function () {
+        client.assert(response.body.nickname === "로그인테스트",
+            "nickname = " + response.body.nickname);
+    });
+    client.test("응답에 password가 섞여 나오지 않는다", function () {
+        client.assert(!response.body.hasOwnProperty("password"), "password 노출됨");
+        client.assert(!response.body.hasOwnProperty("email"), "email 노출됨");
+    });
+
+    const setCookie = response.headers.valueOf("Set-Cookie");
+    client.test("JSESSIONID 발급", function () {
+        client.assert(setCookie !== null && setCookie.includes("JSESSIONID"),
+            "Set-Cookie = " + setCookie);
+    });
+    client.test("HttpOnly 플래그", function () {
+        client.assert(setCookie.toLowerCase().includes("httponly"),
+            "Set-Cookie = " + setCookie);
+    });
+
+    // 세션 고정(session fixation) 방어 확인용으로 보관한다
+    client.global.set("sessionId1", /JSESSIONID=([^;]+)/.exec(setCookie)[1]);
+%}
+
+### 로그인 - 재로그인하면 세션 ID가 바뀌어야 한다 (changeSessionId 확인)
+# AuthController가 getSession() 직후 changeSessionId()를 부르므로,
+# 직전 로그인에서 받은 JSESSIONID와 값이 달라야 한다.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": "{{loginPassword}}"
+}
+
+> {%
+    client.test("200 OK", function () {
+        client.assert(response.status === 200, "status = " + response.status);
+    });
+
+    const setCookie = response.headers.valueOf("Set-Cookie");
+    client.test("새 JSESSIONID 재발급", function () {
+        client.assert(setCookie !== null && setCookie.includes("JSESSIONID"),
+            "Set-Cookie = " + setCookie);
+    });
+    client.test("이전 세션 ID와 다르다", function () {
+        const sessionId2 = /JSESSIONID=([^;]+)/.exec(setCookie)[1];
+        client.assert(sessionId2 !== client.global.get("sessionId1"),
+            "세션 ID가 그대로다: " + sessionId2);
+    });
+%}
+
+### 로그인 - 틀린 비밀번호 (401 INVALID_USER_PASSWORD)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": "wrongpassword"
+}
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status = " + response.status);
+    });
+    client.test("code = INVALID_USER_PASSWORD", function () {
+        client.assert(response.body.code === "INVALID_USER_PASSWORD",
+            "code = " + response.body.code);
+    });
+%}
+
+### 로그인 - 없는 이메일 (404 USER_NOT_FOUND)
+# FIXME: 가입 여부에 따라 응답이 404/401로 갈려서, 외부에서 이메일 가입 여부를
+#        알아낼 수 있다(user enumeration). 로그인 실패는 보통 둘 다 401로 통일한다.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody{{$timestamp}}@example.com",
+  "password": "password1234"
+}
+
+> {%
+    client.test("404 (현재 동작)", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = USER_NOT_FOUND", function () {
+        client.assert(response.body.code === "USER_NOT_FOUND",
+            "code = " + response.body.code);
+    });
+    client.test("틀린 비밀번호(401)와 상태코드가 갈린다 = 가입 여부가 노출된다", function () {
+        client.assert(response.status === 401,
+            "존재하는 계정은 401, 없는 계정은 " + response.status);
+    });
+%}
+
+### 로그인 - 빈 비밀번호 (401 INVALID_USER_PASSWORD)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": ""
+}
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status = " + response.status);
+    });
+    client.test("code = INVALID_USER_PASSWORD", function () {
+        client.assert(response.body.code === "INVALID_USER_PASSWORD",
+            "code = " + response.body.code);
+    });
+%}
+
+### 로그인 - password 누락 (401 INVALID_USER_PASSWORD)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}"
+}
+
+### 로그인 - 8자 미만 비밀번호 (401)
+# FIXME: 로그인인데 RawPassword의 가입 정책이 끼어들어서, detail에
+#        "비밀번호는 8자 이상 64자 이하여야 합니다"라는 정책 문구가 그대로 나간다.
+#        로그인 실패 응답은 정책을 알려주지 않는 편이 낫다.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{loginEmail}}",
+  "password": "short"
+}
+
+> {%
+    client.test("401", function () {
+        client.assert(response.status === 401, "status = " + response.status);
+    });
+    client.test("detail에 가입 비밀번호 정책이 노출된다", function () {
+        client.log("detail = " + response.body.detail);
+        client.assert(!response.body.detail.includes("8자"),
+            "정책 문구 노출: " + response.body.detail);
+    });
+%}
+
+### 로그인 - email 누락 (404 USER_NOT_FOUND)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "password": "password1234"
+}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+%}
+
+### 로그인 - 빈 바디 (400 BAD_REQUEST)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+%}
+
+### 로그인 - 잘못된 JSON (400 BAD_REQUEST)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "broken@example.com",
+
+### 로그인 - 지원하지 않는 메서드 (405 METHOD_NOT_ALLOWED)
+GET {{host}}/api/auth/login
+
+> {%
+    client.test("405", function () {
+        client.assert(response.status === 405, "status = " + response.status);
+    });
+%}

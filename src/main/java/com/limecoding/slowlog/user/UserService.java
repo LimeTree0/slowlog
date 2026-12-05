@@ -1,5 +1,6 @@
 package com.limecoding.slowlog.user;
 
+import com.limecoding.slowlog.auth.dto.LoginRequestDto;
 import com.limecoding.slowlog.exception.BusinessException;
 import com.limecoding.slowlog.exception.ErrorCode;
 import com.limecoding.slowlog.user.dto.JoinUserRequestDto;
@@ -57,6 +58,28 @@ public class UserService {
             }
             throw e;
         }
+    }
+
+    public UserDto login(LoginRequestDto requestDto) {
+        User loginUser = userRepository.findByEmail(requestDto.email())
+                .orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.USER_NOT_FOUND,
+                                "해당 사용자를 찾을 수 없습니다.")
+                );
+
+        RawPassword rawPassword = new RawPassword(requestDto.password());
+        boolean matches = loginUser
+                .getPassword()
+                .matches(rawPassword, passwordEncoder);
+
+        if (!matches) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_USER_PASSWORD,
+                    "비빌번호가 일치하지 않습니다.");
+        }
+
+        return UserDto.from(loginUser);
     }
 
     private boolean isViolationOf(DataIntegrityViolationException e, String constraintName) {
