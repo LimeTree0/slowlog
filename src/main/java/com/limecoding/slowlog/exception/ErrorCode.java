@@ -24,7 +24,8 @@ public enum ErrorCode {
     INVALID_USER_NICKNAME(HttpStatus.BAD_REQUEST, "잘못된 닉네임"),
     USER_EMAIL_EXISTS(HttpStatus.CONFLICT, "이미 존재하는 이메일"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 사용자"),
-    USER_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "로그인 실패");
+    USER_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "로그인 실패"),
+    USER_LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
 
 
     private static final String TYPE_BASE_URI = "https://slowlog.dev/errors/";

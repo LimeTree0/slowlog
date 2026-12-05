@@ -84,8 +84,8 @@ public class UserService {
         User loginUser = userRepository.findById(id)
                 .orElseThrow(() ->
                         new BusinessException(
-                                ErrorCode.USER_LOGIN_FAILED,
-                                "로그인에 실패하였습니다.")
+                                ErrorCode.USER_NOT_FOUND,
+                                "사용자를 찾을 수 없습니다.")
                 );
 
         return UserDto.from(loginUser);

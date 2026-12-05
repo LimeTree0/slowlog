@@ -41,13 +41,14 @@ public class AuthController {
         HttpSession session = request.getSession(false);
 
         if (session == null) {
-            throw new BusinessException(ErrorCode.USER_LOGIN_FAILED);
+            throw new BusinessException(ErrorCode.USER_LOGIN_REQUIRED);
         }
 
         Object attribute = session.getAttribute(SessionConst.LOGIN_USER_ID);
 
         if (attribute == null) {
-            throw new BusinessException(ErrorCode.USER_LOGIN_FAILED);
+            session.invalidate();
+            throw new BusinessException(ErrorCode.USER_LOGIN_REQUIRED);
         }
 
         Long id = (Long) attribute;
