@@ -18,8 +18,8 @@ public class EncodedPassword {
         this.value = value;
     }
 
-    public boolean matches(RawPassword raw, PasswordEncoder encoder) {
-        return encoder.matches(raw.value(), value);
+    public boolean matches(String rawPassword, PasswordEncoder encoder) {
+        return encoder.matches(rawPassword, value);
     }
 
     @Override

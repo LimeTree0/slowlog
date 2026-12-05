@@ -64,19 +64,17 @@ public class UserService {
         User loginUser = userRepository.findByEmail(requestDto.email())
                 .orElseThrow(() ->
                         new BusinessException(
-                                ErrorCode.USER_NOT_FOUND,
-                                "해당 사용자를 찾을 수 없습니다.")
+                                ErrorCode.USER_LOGIN_FAILED,
+                                "로그인에 실패하였습니다.")
                 );
-
-        RawPassword rawPassword = new RawPassword(requestDto.password());
         boolean matches = loginUser
                 .getPassword()
-                .matches(rawPassword, passwordEncoder);
+                .matches(requestDto.password(), passwordEncoder);
 
         if (!matches) {
             throw new BusinessException(
-                    ErrorCode.INVALID_USER_PASSWORD,
-                    "비빌번호가 일치하지 않습니다.");
+                    ErrorCode.USER_LOGIN_FAILED,
+                    "로그인에 실패하였습니다.");
         }
 
         return UserDto.from(loginUser);
