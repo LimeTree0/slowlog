@@ -244,5 +244,37 @@ Content-Type: application/json
   "title": "잘못된 id"
 }
 
-### 게시글 삭제
-DELETE {{host}}/api/posts/1
+### 게시글 삭제 (204)
+DELETE {{host}}/api/posts/{{postId}}
+
+> {%
+    client.test("204 No Content", function () {
+        client.assert(response.status === 204, "status = " + response.status);
+    });
+%}
+
+### 게시글 삭제 - 삭제 후 조회 (404 POST_NOT_FOUND)
+GET {{host}}/api/posts/{{postId}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = POST_NOT_FOUND", function () {
+        client.assert(response.body.code === "POST_NOT_FOUND",
+            "code = " + response.body.code);
+    });
+%}
+
+### 게시글 삭제 - 이미 삭제된 글 다시 삭제 (404 POST_NOT_FOUND)
+DELETE {{host}}/api/posts/{{postId}}
+
+> {%
+    client.test("404", function () {
+        client.assert(response.status === 404, "status = " + response.status);
+    });
+    client.test("code = POST_NOT_FOUND", function () {
+        client.assert(response.body.code === "POST_NOT_FOUND",
+            "code = " + response.body.code);
+    });
+%}

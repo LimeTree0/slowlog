@@ -1,0 +1,180 @@
+### 회원 가입 - 성공 (201 Created + Location)
+# 실행할 때마다 새 이메일을 만들어 둔다. 아래 중복 테스트가 이 값을 다시 쓴다.
+< {%
+    client.global.set("joinEmail", "user" + Date.now() + "@example.com");
+%}
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{joinEmail}}",
+  "password": "password1234",
+  "nickname": "라임"
+}
+
+> {%
+    client.test("201 Created", function () {
+        client.assert(response.status === 201, "status = " + response.status);
+    });
+    client.test("Location 헤더", function () {
+        client.assert(response.headers.valueOf("Location") !== null, "Location 없음");
+    });
+    // 바디가 없으므로 Location의 마지막 경로 조각이 id다
+    client.global.set("userId",
+        response.headers.valueOf("Location").split("/").pop());
+%}
+
+### 회원 가입 - 연속 호출용 (데이터 쌓기)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{$random.alphabetic(10)}}@example.com",
+  "password": "password1234",
+  "nickname": "{{$random.alphabetic(6)}}"
+}
+
+> {%
+    client.test("201 Created", function () {
+        client.assert(response.status === 201, "status = " + response.status);
+    });
+%}
+
+### 회원 가입 - 이메일 중복 (409 USER_EMAIL_EXISTS)
+# 위 "성공" 요청을 먼저 실행해야 한다. 같은 joinEmail을 다시 보낸다.
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{joinEmail}}",
+  "password": "password1234",
+  "nickname": "다른닉네임"
+}
+
+> {%
+    client.test("409", function () {
+        client.assert(response.status === 409, "status = " + response.status);
+    });
+    client.test("code = USER_EMAIL_EXISTS", function () {
+        client.assert(response.body.code === "USER_EMAIL_EXISTS",
+            "code = " + response.body.code);
+    });
+%}
+
+### 회원 가입 - 빈 email (400 INVALID_USER_EMAIL)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "",
+  "password": "password1234",
+  "nickname": "라임"
+}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = INVALID_USER_EMAIL", function () {
+        client.assert(response.body.code === "INVALID_USER_EMAIL",
+            "code = " + response.body.code);
+    });
+%}
+
+### 회원 가입 - email 누락 (400 INVALID_USER_EMAIL)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "password": "password1234",
+  "nickname": "라임"
+}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+    client.test("code = INVALID_USER_EMAIL", function () {
+        client.assert(response.body.code === "INVALID_USER_EMAIL",
+            "code = " + response.body.code);
+    });
+%}
+
+### 회원 가입 - 공백만 있는 email (400 INVALID_USER_EMAIL)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "   ",
+  "password": "password1234",
+  "nickname": "라임"
+}
+
+### 회원 가입 - 빈 password (400)
+# FIXME: User.validatePassword가 INVALID_USER_EMAIL을 던진다. password용 ErrorCode가 필요하다.
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{$random.alphabetic(10)}}@example.com",
+  "password": "",
+  "nickname": "라임"
+}
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+%}
+
+### 회원 가입 - password 누락 (400)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{$random.alphabetic(10)}}@example.com",
+  "nickname": "라임"
+}
+
+### 회원 가입 - 빈 nickname (400을 기대하지만 지금은 201이다)
+# FIXME: User.validateNickname이 nickname이 아니라 email을 검사해서 검증이 통째로 새고 있다.
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{$random.alphabetic(10)}}@example.com",
+  "password": "password1234",
+  "nickname": ""
+}
+
+> {%
+    client.test("400 (현재는 실패 - nickname 검증 버그)", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+%}
+
+### 회원 가입 - nickname 누락 (400을 기대하지만 지금은 201이다)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "{{$random.alphabetic(10)}}@example.com",
+  "password": "password1234"
+}
+
+### 회원 가입 - 빈 바디 (400)
+POST {{host}}/api/users
+Content-Type: application/json
+
+> {%
+    client.test("400", function () {
+        client.assert(response.status === 400, "status = " + response.status);
+    });
+%}
+
+### 회원 가입 - 잘못된 JSON (400 BAD_REQUEST)
+POST {{host}}/api/users
+Content-Type: application/json
+
+{
+  "email": "broken@example.com",
