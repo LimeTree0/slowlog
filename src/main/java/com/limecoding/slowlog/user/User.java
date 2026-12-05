@@ -5,30 +5,34 @@ import com.limecoding.slowlog.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.Getter;
 
+import java.util.Objects;
+
 @Getter
-@Table(name = "users")
+@Table(name = "users",
+uniqueConstraints = @UniqueConstraint(name="uk_users_email", columnNames = "email"))
 @Entity
 public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     private Long id;
 
-    @Column(unique = true)
+    @Column(nullable = false)
     private String email;
-    private String password;
+
     private String nickname;
 
+    @Embedded
+    private EncodedPassword password;
 
     protected User() {
 
     }
 
-    private User(String email, String password, String nickname) {
+    private User(String email, EncodedPassword password, String nickname) {
         validateEmail(email);
         this.email = email;
 
-        validatePassword(password);
-        this.password = password;
+        this.password = Objects.requireNonNull(password);
 
         validateNickname(nickname);
         this.nickname = nickname;
@@ -36,7 +40,7 @@ public class User {
 
     public static User join(
             String email,
-            String password,
+            EncodedPassword password,
             String nickname
     ) {
         return new User(email, password, nickname);
@@ -47,14 +51,6 @@ public class User {
             throw new BusinessException(
                     ErrorCode.INVALID_USER_EMAIL,
                     "이메일은 비어있을 수 없습니다.");
-        }
-    }
-
-    private void validatePassword(String password) {
-        if (password == null || password.isBlank()) {
-            throw new BusinessException(
-                    ErrorCode.INVALID_USER_PASSWORD,
-                    "비밀번호는 비어있을 수 없습니다.");
         }
     }
 

@@ -1,0 +1,29 @@
+package com.limecoding.slowlog.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+@Embeddable
+public class EncodedPassword {
+
+    @Column(name = "password", nullable = false)
+    private String value;
+
+    protected EncodedPassword() {
+
+    }
+
+    EncodedPassword(String value) {
+        this.value = value;
+    }
+
+    public boolean matches(RawPassword raw, PasswordEncoder encoder) {
+        return encoder.matches(raw.value(), value);
+    }
+
+    @Override
+    public String toString() {
+        return "EncodedPassword[******]";
+    }
+}
